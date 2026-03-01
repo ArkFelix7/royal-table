@@ -38,7 +38,8 @@ function resetRoundBets(players) {
 }
 
 function settlePot(players, pot) {
-    const activePlayers = players.filter(p => !p.folded && p.connected);
+    // Include disconnected players who haven't folded — they're still in the hand
+    const activePlayers = players.filter(p => !p.folded);
     if (activePlayers.length === 0) return [];
 
     const winners = [];

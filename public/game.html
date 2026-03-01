@@ -197,6 +197,35 @@
             letter-spacing: 0.08em;
         }
 
+        /* Dealer / blind position badges */
+        .seat-role {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            font-size: 0.6rem;
+            font-weight: 900;
+            flex-shrink: 0;
+            margin-left: 2px;
+        }
+        .seat-role-dealer {
+            background: var(--gold);
+            color: #0a0e1a;
+            box-shadow: 0 0 6px var(--gold-glow);
+        }
+        .seat-role-sb {
+            background: rgba(59,130,246,0.8);
+            color: white;
+            border: 1px solid #3b82f6;
+        }
+        .seat-role-bb {
+            background: rgba(239,68,68,0.8);
+            color: white;
+            border: 1px solid #ef4444;
+        }
+
         .seat-bet {
             margin-top: 4px;
             font-size: 0.75rem;
@@ -402,7 +431,22 @@
         .action-buttons {
             display: flex;
             gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
         }
+
+        .quick-bet-row {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        .pot-odds-hint {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+        .pot-odds-hint b { color: var(--gold); }
 
         .raise-section {
             display: flex;
@@ -761,6 +805,12 @@
                     <span class="raise-value" id="raise-display">100</span>
                 </div>
 
+                <div class="quick-bet-row">
+                    <button class="btn btn-ghost btn-sm" style="font-size:0.72rem;padding:5px 10px" onclick="setBet('half')">½ Pot</button>
+                    <button class="btn btn-ghost btn-sm" style="font-size:0.72rem;padding:5px 10px" onclick="setBet('pot')">Pot</button>
+                    <button class="btn btn-ghost btn-sm" style="font-size:0.72rem;padding:5px 10px" onclick="setBet('allin')">All-In</button>
+                </div>
+
                 <div class="action-buttons">
                     <button class="btn btn-danger btn-sm" id="btn-fold" onclick="doAction('fold')">Fold</button>
                     <button class="btn btn-ghost btn-sm" id="btn-check" onclick="doAction('check')">Check</button>
@@ -768,6 +818,8 @@
                     <button class="btn btn-success btn-sm" id="btn-raise"
                         onclick="doAction('raise', parseInt(document.getElementById('raise-slider').value))">Raise</button>
                 </div>
+
+                <div class="pot-odds-hint" id="pot-odds-hint" style="display:none"></div>
             </div>
 
             <!-- My Credits -->
@@ -789,6 +841,9 @@
         let myCredits = 0;
         let myHand = [];
         let currentCallAmount = 0;
+        let currentPot = 0;
+        let currentPlayers = [];
+        let currentDealerIndex = 0;
         let turnTimer = null;
         let timerSeconds = 30;
         let socket;
@@ -843,6 +898,7 @@
             socket.on('game:started', ({ hand, round, credits }) => {
                 myHand = hand;
                 myCredits = credits;
+                currentPot = 0;
                 renderMyHand(hand);
                 document.getElementById('my-credits').textContent = credits.toLocaleString();
                 addLog(`🃏 Round ${round} started!`, 'system');
@@ -851,6 +907,10 @@
                 document.getElementById('community-cards-row').innerHTML = '';
                 document.getElementById('center-pot').textContent = '0';
                 document.getElementById('top-pot-value').textContent = '0';
+                // Reset hand rank badge for new round
+                const badge = document.getElementById('hand-rank-badge');
+                badge.style.display = 'none';
+                badge.textContent = '';
                 updatePhaseBadge('PRE_FLOP');
             });
 
@@ -958,11 +1018,12 @@
             return el;
         }
 
-        function renderPlayers(players) {
+        function renderPlayers(players, positions) {
             const sidebar = document.getElementById('players-sidebar');
             sidebar.innerHTML = '';
+            const { dealerIndex, sbIndex, bbIndex } = positions || {};
 
-            players.forEach(p => {
+            players.forEach((p, idx) => {
                 const isMe = p.socketId === mySocketId;
                 const el = document.createElement('div');
                 el.className = `player-seat ${p.folded ? 'folded' : ''} ${isMe ? 'is-me' : ''}`;
@@ -972,6 +1033,19 @@
                 if (p.folded) statusHtml = '<span class="seat-status red">Folded</span>';
                 else if (p.allIn) statusHtml = '<span class="seat-status gold">All In</span>';
                 else if (!p.connected) statusHtml = '<span class="seat-status" style="color:var(--text-muted)">Offline</span>';
+
+                // Dealer / blind badges
+                let roleHtml = '';
+                if (positions !== undefined) {
+                    // In this game dealer IS the small blind. Show combined badge when heads-up.
+                    if (idx === dealerIndex && idx === sbIndex) {
+                        roleHtml += '<span class="seat-role seat-role-dealer" title="Dealer / Small Blind">D/SB</span>';
+                    } else {
+                        if (idx === dealerIndex) roleHtml += '<span class="seat-role seat-role-dealer" title="Dealer">D</span>';
+                        if (idx === sbIndex) roleHtml += '<span class="seat-role seat-role-sb" title="Small Blind">SB</span>';
+                    }
+                    if (idx === bbIndex) roleHtml += '<span class="seat-role seat-role-bb" title="Big Blind">BB</span>';
+                }
 
                 const miniCards = Array.from({ length: p.handCount || 0 }, () =>
                     `<div class="mini-card"></div>`).join('');
@@ -983,6 +1057,7 @@
               <div class="seat-name">${escHtml(p.name)}${isMe ? ' <span style="color:var(--blue-accent);font-size:0.65rem">(You)</span>' : ''}</div>
               <div class="seat-credits">💰 ${p.credits.toLocaleString()}</div>
             </div>
+            ${roleHtml}
             ${statusHtml}
           </div>
           ${p.bet > 0 ? `<div class="seat-bet">🪙 Bet: <span style="color:var(--gold)">${p.bet}</span></div>` : ''}
@@ -993,7 +1068,13 @@
         }
 
         function updateGameState(state) {
-            const { phase, communityCards, pot, currentBet, currentTurn, players, round } = state;
+            const { phase, communityCards, pot, currentBet, currentTurn, players, round,
+                    dealerIndex, sbIndex, bbIndex } = state;
+
+            // Save state for quick-bet shortcuts
+            currentPot = pot || 0;
+            currentPlayers = players || [];
+            if (dealerIndex !== undefined) currentDealerIndex = dealerIndex;
 
             // Pot
             document.getElementById('center-pot').textContent = pot.toLocaleString();
@@ -1005,8 +1086,8 @@
             // Community cards
             renderCommunityCards(communityCards || []);
 
-            // Players update
-            renderPlayers(players);
+            // Players update (pass position badges)
+            renderPlayers(players, { dealerIndex, sbIndex, bbIndex });
 
             // Highlight current turn seat
             document.querySelectorAll('.player-seat').forEach(s => s.classList.remove('active-turn'));
@@ -1019,7 +1100,7 @@
             const me = players.find(p => p.socketId === mySocketId);
             if (me) updateMyCredits(me.credits);
 
-            // Update raise slider max
+            // Update raise slider max/min
             if (me) {
                 const slider = document.getElementById('raise-slider');
                 slider.max = me.credits;
@@ -1027,6 +1108,16 @@
                 if (parseInt(slider.value) < parseInt(slider.min)) {
                     slider.value = slider.min;
                     updateRaiseValue(slider.value);
+                }
+            }
+
+            // Show current hand rank if there are community cards
+            if (myHand.length && (communityCards || []).length > 0) {
+                const best = evaluateBestHandClient(myHand, communityCards);
+                if (best) {
+                    const badge = document.getElementById('hand-rank-badge');
+                    badge.textContent = best.name;
+                    badge.style.display = '';
                 }
             }
 
@@ -1111,19 +1202,57 @@
             panel.classList.remove('disabled');
 
             const callBtn = document.getElementById('btn-call');
+            const checkBtn = document.getElementById('btn-check');
+            const oddsEl = document.getElementById('pot-odds-hint');
+
+            // Keep currentCallAmount in sync for quick-bet shortcuts
+            currentCallAmount = callAmount;
+
             callBtn.textContent = callAmount > 0 ? `Call ${callAmount}` : 'Call';
-            document.getElementById('btn-check').style.opacity = callAmount > 0 ? '0.4' : '1';
+
+            // Hide check when there's a bet to call — you can't check, must call or fold
+            if (callAmount > 0) {
+                checkBtn.style.display = 'none';
+                // Show pot odds (totalPot / callAmount ratio)
+                if (currentPot > 0) {
+                    const totalPot = currentPot + callAmount;
+                    const ratio = (totalPot / callAmount).toFixed(1);
+                    oddsEl.innerHTML = `Pot odds: <b>${ratio}:1</b> · Pot: <b>${currentPot}</b>`;
+                    oddsEl.style.display = '';
+                }
+            } else {
+                checkBtn.style.display = '';
+                oddsEl.style.display = 'none';
+            }
         }
 
         function disableActions() {
             document.getElementById('action-panel').classList.add('disabled');
             document.getElementById('timer-wrap').style.display = 'none';
+            document.getElementById('pot-odds-hint').style.display = 'none';
+            document.getElementById('btn-check').style.display = '';
             stopTurnTimer();
         }
 
         function doAction(action, amount) {
             disableActions();
             socket.emit('game:action', { action, amount: amount || 0 });
+        }
+
+        // Quick-bet shortcuts: ½ pot, full pot, all-in
+        function setBet(type) {
+            const slider = document.getElementById('raise-slider');
+            const min = parseInt(slider.min);
+            const max = parseInt(slider.max);
+            let val;
+            // Pot-sized raise = call amount + pot + call amount (standard poker definition)
+            const potSized = currentCallAmount + currentPot + currentCallAmount;
+            if (type === 'half') val = Math.max(min, Math.floor(potSized / 2));
+            else if (type === 'pot') val = Math.max(min, potSized);
+            else val = max; // all-in
+            val = Math.min(val, max);
+            slider.value = val;
+            updateRaiseValue(val);
         }
 
         function updateRaiseValue(val) {
@@ -1226,6 +1355,61 @@
         function escHtml(str) {
             return String(str).replace(/[&<>"']/g, c =>
                 ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // ——— Client-side hand rank evaluator (mirrors server cardEngine.js) ———
+
+        function getCombsClient(arr, k) {
+            if (k === 0) return [[]];
+            if (arr.length < k) return [];
+            const [first, ...rest] = arr;
+            return [
+                ...getCombsClient(rest, k - 1).map(c => [first, ...c]),
+                ...getCombsClient(rest, k),
+            ];
+        }
+
+        function rankHandClient(cards5) {
+            const ranks = cards5.map(c => c.rank).sort((a, b) => b - a);
+            const suits = cards5.map(c => c.suit);
+            const isFlush = new Set(suits).size === 1;
+            const isStraight = (() => {
+                const u = [...new Set(ranks)].sort((a, b) => b - a);
+                if (u.length !== 5) return false;
+                if (u[0] === 14 && u[1] === 5 && u[2] === 4 && u[3] === 3 && u[4] === 2) return true;
+                return u[0] - u[4] === 4;
+            })();
+            const freq = {};
+            ranks.forEach(r => freq[r] = (freq[r] || 0) + 1);
+            const counts = Object.values(freq).sort((a, b) => b - a);
+            const ranksByFreq = Object.entries(freq)
+                .sort((a, b) => b[1] - a[1] || b[0] - a[0])
+                .map(e => parseInt(e[0]));
+            let score = 0, name = '';
+            if (isFlush && isStraight) {
+                const isRoyal = Math.max(...ranks) === 14 && Math.min(...ranks) === 10;
+                score = isRoyal ? 9000000 : 8000000 + Math.max(...ranks);
+                name = isRoyal ? 'Royal Flush' : 'Straight Flush';
+            } else if (counts[0] === 4) { score = 7000000; name = 'Four of a Kind'; }
+            else if (counts[0] === 3 && counts[1] === 2) { score = 6000000; name = 'Full House'; }
+            else if (isFlush) { score = 5000000; name = 'Flush'; }
+            else if (isStraight) { score = 4000000; name = 'Straight'; }
+            else if (counts[0] === 3) { score = 3000000; name = 'Three of a Kind'; }
+            else if (counts[0] === 2 && counts[1] === 2) { score = 2000000; name = 'Two Pair'; }
+            else if (counts[0] === 2) { score = 1000000; name = 'One Pair'; }
+            else { score = ranks[0] * 100000; name = 'High Card'; }
+            return { score, name };
+        }
+
+        function evaluateBestHandClient(holeCards, communityCards) {
+            const all = [...holeCards, ...communityCards];
+            const combos = getCombsClient(all, 5);
+            let best = null;
+            for (const combo of combos) {
+                const r = rankHandClient(combo);
+                if (!best || r.score > best.score) best = r;
+            }
+            return best;
         }
 
         // If the player landed directly on game.html without session data, prompt for name

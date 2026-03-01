@@ -94,6 +94,11 @@ function broadcastGameState(room, io) {
         currentTurn: currentPlayer?.socketId,
         players: getPublicPlayers(room),
         round: gs.round,
+        dealerIndex: gs.dealerIndex % players.length,
+        sbIndex: gs.dealerIndex % players.length,
+        bbIndex: (gs.dealerIndex + 1) % players.length,
+        sbAmount: 10,
+        bbAmount: 20,
     };
 
     io.to(room.code).emit('game:state', payload);
@@ -212,6 +217,15 @@ function advanceTurn(room, io) {
     while ((players[next].folded || players[next].allIn) && loops < players.length) {
         next = (next + 1) % players.length;
         loops++;
+    }
+
+    // If the roundStartIndex player has since folded, advance it to the next active player
+    // so the "back to start" check doesn't get stuck forever.
+    // Safety: cap iterations at players.length to avoid an infinite loop if somehow all fold.
+    let startAdjust = 0;
+    while (players[gs.roundStartIndex % players.length]?.folded && startAdjust < players.length) {
+        gs.roundStartIndex = (gs.roundStartIndex + 1) % players.length;
+        startAdjust++;
     }
 
     // Check if betting round is complete
