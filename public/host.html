@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Card Game — Host Screen</title>
+  <meta name="description" content="Multiplayer card game host screen — display QR code for players to join" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    body { overflow: hidden; }
+
+    /* ——— Layout ——— */
+    .host-layout {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      height: 100vh;
+      gap: 0;
+    }
+
+    /* ——— Left: QR / Branding ——— */
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      gap: 24px;
+      position: relative;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: absolute;
+      top: 32px;
+      left: 40px;
+    }
+
+    .brand-icon {
+      font-size: 2rem;
+      filter: drop-shadow(0 0 12px var(--gold));
+    }
+
+    .brand-name {
+      font-size: 1.4rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--gold), #fff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .qr-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .qr-wrapper {
+      position: relative;
+      padding: 20px;
+      background: white;
+      border-radius: 24px;
+      box-shadow: 0 0 60px var(--gold-glow), var(--shadow-deep);
+      animation: qrPulse 3s ease-in-out infinite;
+    }
+
+    @keyframes qrPulse {
+      0%, 100% { box-shadow: 0 0 40px var(--gold-glow), var(--shadow-deep); }
+      50%       { box-shadow: 0 0 80px rgba(244,197,66,0.4), var(--shadow-deep); }
+    }
+
+    .qr-wrapper img {
+      display: block;
+      width: 240px;
+      height: 240px;
+      border-radius: 8px;
+    }
+
+    .qr-placeholder {
+      width: 240px;
+      height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      color: #0a0e1a;
+    }
+
+    .room-code-display {
+      text-align: center;
+    }
+
+    .room-code-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .room-code-value {
+      font-size: 3.5rem;
+      font-weight: 900;
+      letter-spacing: 0.2em;
+      background: linear-gradient(135deg, var(--gold) 0%, #fff 60%, var(--gold) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+    }
+
+    .join-url {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      text-align: center;
+      word-break: break-all;
+      max-width: 320px;
+      padding: 8px 16px;
+      background: var(--bg-glass);
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .scan-hint {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    /* ——— Right: Players Panel ——— */
+    .right-panel {
+      background: var(--bg-secondary);
+      border-left: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      flex-direction: column;
+      padding: 32px 24px;
+      gap: 24px;
+      overflow-y: auto;
+    }
+
+    .panel-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .player-count-badge {
+      padding: 2px 10px;
+      background: var(--gold-glow);
+      border: 1px solid var(--gold);
+      border-radius: var(--radius-full);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .players-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .player-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--bg-glass);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: var(--radius-md);
+      animation: slideIn 0.3s ease forwards;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .player-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1rem;
+      color: #0a0e1a;
+      flex-shrink: 0;
+    }
+
+    .player-info { flex: 1; }
+    .player-name { font-weight: 600; font-size: 0.95rem; }
+    .player-credits {
+      font-size: 0.78rem;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .empty-players {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .empty-icon { font-size: 3rem; opacity: 0.3; }
+
+    .start-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .min-players-hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* ——— Status bar ——— */
+    .status-bar {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 20px;
+      background: var(--bg-glass);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius-full);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    /* ——— Loading state ——— */
+    #loading-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="toast-container" id="toast-container"></div>
+
+  <div class="host-layout">
+    <!-- Left Panel: QR Code -->
+    <div class="left-panel">
+      <div class="brand">
+        <span class="brand-icon">🃏</span>
+        <span class="brand-name">Royal Table</span>
+      </div>
+
+      <div id="loading-state" class="qr-section">
+        <div class="spinner"></div>
+        <p>Creating your room...</p>
+      </div>
+
+      <div id="qr-section" class="qr-section hidden">
+        <div class="qr-wrapper">
+          <img id="qr-image" src="" alt="QR Code" />
+        </div>
+
+        <div class="room-code-display">
+          <div class="room-code-label">Room Code</div>
+          <div class="room-code-value" id="room-code-text">- - - - -</div>
+        </div>
+
+        <div class="join-url" id="join-url-text">—</div>
+
+        <div class="scan-hint">
+          <span>📱</span>
+          <span>Scan QR code or visit the link to join</span>
+        </div>
+      </div>
+
+      <div class="status-bar">
+        <div class="pulse-dot" id="connection-dot"></div>
+        <span id="connection-status">Connecting...</span>
+      </div>
+    </div>
+
+    <!-- Right Panel: Players -->
+    <div class="right-panel">
+      <div class="panel-title">
+        <span>Players</span>
+        <span class="player-count-badge" id="player-count">0</span>
+      </div>
+
+      <div class="players-list" id="players-list">
+        <div class="empty-players" id="empty-players">
+          <div class="empty-icon">👥</div>
+          <p>Waiting for players to scan the QR code...</p>
+        </div>
+      </div>
+
+      <div class="start-section">
+        <button class="btn btn-primary btn-lg w-full" id="start-btn" disabled onclick="startGame()">
+          🚀 Start Game
+        </button>
+        <p class="min-players-hint" id="start-hint">Need at least 2 players to start</p>
+        <button class="btn btn-ghost btn-sm w-full" onclick="newRoom()">
+          🔄 New Room
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    let socket, roomCode, players = [];
+
+    function init() {
+      socket = io();
+
+      socket.on('connect', () => {
+        setStatus('Connected', true);
+        createRoom();
+      });
+
+      socket.on('disconnect', () => setStatus('Disconnected', false));
+
+      socket.on('host:registered', ({ roomCode: code, joinUrl, qrDataUrl }) => {
+        roomCode = code;
+        document.getElementById('room-code-text').textContent = code;
+        document.getElementById('join-url-text').textContent = joinUrl;
+        document.getElementById('qr-image').src = qrDataUrl;
+        document.getElementById('loading-state').classList.add('hidden');
+        document.getElementById('qr-section').classList.remove('hidden');
+      });
+
+      socket.on('room:updated', ({ players: p }) => {
+        players = p;
+        renderPlayers(p);
+      });
+
+      socket.on('error', ({ message }) => showToast(message, 'error'));
+
+      socket.on('game:started', () => {
+        showToast('Game started!', 'success');
+        document.getElementById('start-btn').textContent = '▶ Next Round (auto)';
+        document.getElementById('start-btn').disabled = true;
+        document.getElementById('start-hint').textContent = 'Game in progress';
+      });
+
+      socket.on('game:state', (state) => {
+        renderGameState(state);
+      });
+
+      socket.on('game:action', ({ player, action, amount, pot }) => {
+        const labels = {
+          fold: 'folded', check: 'checked', call: `called ${amount}`,
+          raise: `raised to ${amount}`, 'auto-fold': 'auto-folded', disconnected: 'disconnected'
+        };
+        addActionLog(`${player} ${labels[action] || action}${pot !== undefined ? ` — Pot: ${pot}` : ''}`);
+      });
+
+      socket.on('game:showdown', (data) => {
+        renderShowdown(data);
+      });
+
+      socket.on('game:over', ({ leaderboard }) => {
+        const list = leaderboard.map(
+          (p, i) => `${i+1}. ${escHtml(p.name)} — ${p.credits} credits`
+        ).join('\n');
+        showToast('Game Over!', 'info');
+        addActionLog('🏆 GAME OVER — ' + leaderboard.map(p => `${p.name}(${p.credits})`).join(', '));
+      });
+
+      socket.on('game:next_round', ({ countdown }) => {
+        let c = countdown;
+        const t = setInterval(() => {
+          document.getElementById('start-hint').textContent = `Next round in ${c}s...`;
+          c--;
+          if (c < 0) { clearInterval(t); document.getElementById('start-hint').textContent = 'Round starting...'; }
+        }, 1000);
+      });
+    }
+
+    function renderGameState(state) {
+      const { phase, communityCards, pot, currentBet, currentTurn, players, round } = state;
+
+      // Show game panel, hide start hint area
+      let gamePanel = document.getElementById('game-panel');
+      if (!gamePanel) {
+        // Create the live game state panel the first time
+        gamePanel = document.createElement('div');
+        gamePanel.id = 'game-panel';
+        gamePanel.style.cssText = 'margin-top:16px;padding:16px;background:var(--bg-glass);border:1px solid rgba(255,255,255,0.06);border-radius:12px;';
+        document.querySelector('.start-section').before(gamePanel);
+      }
+
+      const phaseLabel = { PRE_FLOP: 'Pre-Flop', FLOP: 'Flop', TURN: 'Turn', RIVER: 'River', SHOWDOWN: 'Showdown' };
+      const communityHtml = (communityCards || []).map(c => {
+        const cls = (c.suit === '♥' || c.suit === '♦') ? 'heart' : 'spade';
+        return `<div class="card ${cls}" style="width:42px;height:60px;font-size:0.7rem;flex-shrink:0">
+          <div class="card-value">${c.value}</div>
+          <div class="card-suit-center" style="font-size:1rem">${c.suit}</div>
+          <div class="card-value-bottom">${c.value}</div>
+        </div>`;
+      }).join('') || '<span style="color:var(--text-muted);font-size:0.8rem">No community cards yet</span>';
+
+      const currentP = players ? players.find(p => p.socketId === currentTurn) : null;
+
+      gamePanel.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <span style="font-weight:700;color:var(--gold)">Round ${round || 1}</span>
+          <span class="badge badge-blue">${phaseLabel[phase] || phase}</span>
+          <span style="font-size:0.85rem;color:var(--text-secondary)">Pot: <b style="color:var(--gold)">${(pot||0).toLocaleString()}</b></span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;min-height:60px;align-items:center">${communityHtml}</div>
+        ${currentP ? `<div style="font-size:0.8rem;color:var(--green-accent);margin-bottom:8px">● ${escHtml(currentP.name)}'s turn${currentBet > 0 ? ` · Bet to call: ${currentBet}` : ''}</div>` : ''}
+        <div style="display:flex;flex-direction:column;gap:6px">
+          ${(players||[]).map(p => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:${p.socketId===currentTurn?'rgba(244,197,66,0.07)':'var(--bg-glass)'};border-radius:8px;border:1px solid ${p.folded?'rgba(239,68,68,0.2)':p.socketId===currentTurn?'rgba(244,197,66,0.25)':'rgba(255,255,255,0.05)'}">
+              <span style="font-size:0.85rem;font-weight:600;${p.folded?'color:var(--text-muted);text-decoration:line-through':'color:var(--text-primary)'}">${escHtml(p.name)}</span>
+              <span style="font-size:0.78rem;color:var(--gold)">💰${p.credits.toLocaleString()}</span>
+              ${p.folded ? '<span style="font-size:0.7rem;color:var(--red-accent)">Folded</span>' : p.allIn ? '<span style="font-size:0.7rem;color:var(--gold)">All-In</span>' : p.bet > 0 ? `<span style="font-size:0.7rem;color:var(--text-secondary)">Bet: ${p.bet}</span>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      // Update the right panel player list too
+      if (players) renderPlayers(players.map(p => ({ name: p.name, credits: p.credits })));
+    }
+
+    function renderShowdown(data) {
+      const { hands, winners, pot, communityCards } = data;
+      let panel = document.getElementById('game-panel');
+      if (!panel) return;
+
+      const winnerIds = new Set(winners.map(w => w.name));
+      const handsHtml = hands.map(h => {
+        const cardHtml = h.hand.map(c => {
+          const cls = (c.suit === '♥' || c.suit === '♦') ? 'heart' : 'spade';
+          return `<div class="card ${cls}" style="width:36px;height:52px;font-size:0.65rem;flex-shrink:0">
+            <div class="card-value">${c.value}</div>
+            <div class="card-suit-center" style="font-size:0.85rem">${c.suit}</div>
+            <div class="card-value-bottom">${c.value}</div>
+          </div>`;
+        }).join('');
+        const isWinner = winnerIds.has(h.name);
+        return `<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:${isWinner?'rgba(244,197,66,0.1)':'var(--bg-glass)'};border:1px solid ${isWinner?'rgba(244,197,66,0.3)':'rgba(255,255,255,0.06)'}">
+          ${isWinner ? '<span style="color:var(--gold)">🏆</span>' : ''}
+          <span style="font-size:0.8rem;font-weight:600;min-width:60px">${escHtml(h.name)}</span>
+          <div style="display:flex;gap:3px">${cardHtml}</div>
+          ${h.handResult ? `<span style="font-size:0.72rem;color:var(--text-secondary)">${h.handResult.name}</span>` : ''}
+        </div>`;
+      }).join('');
+
+      panel.innerHTML = `
+        <div style="font-weight:700;color:var(--gold);margin-bottom:10px">Showdown · Pot: ${pot}</div>
+        <div style="margin-bottom:10px">Winners: <b style="color:var(--gold)">${winners.map(w=>escHtml(w.name)).join(', ')}</b></div>
+        <div style="display:flex;flex-direction:column;gap:6px">${handsHtml}</div>
+      `;
+    }
+
+    let actionLog = [];
+    function addActionLog(msg) {
+      actionLog.push(msg);
+      if (actionLog.length > 20) actionLog.shift();
+      let logEl = document.getElementById('action-log-panel');
+      if (!logEl) {
+        logEl = document.createElement('div');
+        logEl.id = 'action-log-panel';
+        logEl.style.cssText = 'margin-top:12px;padding:12px;background:var(--bg-glass);border:1px solid rgba(255,255,255,0.04);border-radius:8px;font-size:0.75rem;color:var(--text-secondary);max-height:120px;overflow-y:auto;';
+        document.querySelector('.right-panel').appendChild(logEl);
+      }
+      logEl.innerHTML = actionLog.slice(-8).map(m => `<div style="padding:2px 0;border-bottom:1px solid rgba(255,255,255,0.03)">${escHtml(m)}</div>`).join('');
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    async function createRoom() {
+      try {
+        const res = await fetch('/api/room/create');
+        const data = await res.json();
+        socket.emit('host:register', { roomCode: data.roomCode });
+      } catch (e) {
+        showToast('Failed to create room', 'error');
+      }
+    }
+
+    function newRoom() {
+      players = [];
+      renderPlayers([]);
+      document.getElementById('loading-state').classList.remove('hidden');
+      document.getElementById('qr-section').classList.add('hidden');
+      createRoom();
+    }
+
+    function startGame() {
+      if (!roomCode) return;
+      socket.emit('host:start', { roomCode });
+      document.getElementById('start-btn').disabled = true;
+      document.getElementById('start-btn').textContent = '⏳ Starting...';
+    }
+
+    function renderPlayers(pList) {
+      const list = document.getElementById('players-list');
+      const empty = document.getElementById('empty-players');
+      const count = document.getElementById('player-count');
+      const startBtn = document.getElementById('start-btn');
+      const hint = document.getElementById('start-hint');
+
+      count.textContent = pList.length;
+
+      if (pList.length === 0) {
+        list.innerHTML = '';
+        list.appendChild(empty);
+        empty.classList.remove('hidden');
+        startBtn.disabled = true;
+        hint.textContent = 'Need at least 2 players to start';
+        return;
+      }
+
+      empty.classList.add('hidden');
+      list.innerHTML = '';
+
+      pList.forEach(p => {
+        const el = document.createElement('div');
+        el.className = 'player-item';
+        el.innerHTML = `
+          <div class="player-avatar">${p.name.charAt(0).toUpperCase()}</div>
+          <div class="player-info">
+            <div class="player-name">${escHtml(p.name)}</div>
+            <div class="player-credits">💰 ${p.credits.toLocaleString()} credits</div>
+          </div>
+          <div class="pulse-dot"></div>
+        `;
+        list.appendChild(el);
+      });
+
+      startBtn.disabled = pList.length < 2;
+      hint.textContent = pList.length >= 2
+        ? `${pList.length} player${pList.length > 1 ? 's' : ''} ready!`
+        : 'Need at least 2 players to start';
+    }
+
+    function setStatus(msg, ok) {
+      document.getElementById('connection-status').textContent = msg;
+      const dot = document.getElementById('connection-dot');
+      dot.style.background = ok ? 'var(--green-accent)' : 'var(--red-accent)';
+      dot.style.boxShadow = ok ? '0 0 8px var(--green-accent)' : '0 0 8px var(--red-accent)';
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const t = document.createElement('div');
+      t.className = `toast toast-${type}`;
+      t.textContent = msg;
+      c.appendChild(t);
+      setTimeout(() => t.remove(), 3200);
+    }
+
+    function escHtml(str) {
+      return str.replace(/[&<>"']/g, c =>
+        ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    init();
+  </script>
+</body>
+</html>

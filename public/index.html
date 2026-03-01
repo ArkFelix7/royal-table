@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Royal Table — Multiplayer Card Game</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .home-container {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 32px;
+      text-align: center;
+    }
+
+    .hero-logo {
+      font-size: 5rem;
+      filter: drop-shadow(0 0 32px var(--gold));
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-10px); }
+    }
+
+    .hero-title {
+      font-size: clamp(2.2rem, 6vw, 3.2rem);
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--gold) 0%, #fff 55%, var(--gold) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+    }
+
+    .hero-subtitle {
+      color: var(--text-secondary);
+      font-size: 1rem;
+      line-height: 1.6;
+      max-width: 380px;
+    }
+
+    .action-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .action-card {
+      padding: 28px 20px;
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .action-card:hover {
+      transform: translateY(-4px);
+    }
+
+    .action-card-host {
+      background: linear-gradient(135deg, rgba(244,197,66,0.12), rgba(244,197,66,0.04));
+      border: 1.5px solid rgba(244,197,66,0.3);
+    }
+
+    .action-card-host:hover {
+      box-shadow: 0 12px 40px rgba(244,197,66,0.2);
+      border-color: rgba(244,197,66,0.5);
+    }
+
+    .action-card-play {
+      background: linear-gradient(135deg, rgba(34,197,94,0.10), rgba(34,197,94,0.03));
+      border: 1.5px solid rgba(34,197,94,0.25);
+    }
+
+    .action-card-play:hover {
+      box-shadow: 0 12px 40px rgba(34,197,94,0.15);
+      border-color: rgba(34,197,94,0.45);
+    }
+
+    .action-icon {
+      font-size: 2.5rem;
+    }
+
+    .action-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .action-desc {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    /* Manual join form */
+    .join-row {
+      width: 100%;
+      display: flex;
+      gap: 10px;
+    }
+
+    .join-row .input {
+      flex: 1;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-weight: 700;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(255,255,255,0.08);
+    }
+
+    .how-it-works {
+      padding: 24px;
+      width: 100%;
+    }
+
+    .how-it-works h3 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.87rem;
+      color: var(--text-secondary);
+    }
+
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--gold-glow);
+      border: 1px solid rgba(244,197,66,0.3);
+      color: var(--gold);
+      font-size: 0.75rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="home-container">
+    <div>
+      <div class="hero-logo">🃏</div>
+      <h1 class="hero-title">Royal Table</h1>
+      <p class="hero-subtitle">
+        Real-time multiplayer Texas Hold'em. Display a QR code, scan to join,
+        and let the cards decide who takes the pot.
+      </p>
+    </div>
+
+    <div class="action-cards">
+      <a href="/host.html" class="action-card action-card-host">
+        <div class="action-icon">📺</div>
+        <div class="action-title">Host a Room</div>
+        <div class="action-desc">Display a QR code on the big screen for players to scan and join</div>
+      </a>
+
+      <div class="action-card action-card-play" id="scan-card" onclick="focusJoin()">
+        <div class="action-icon">📱</div>
+        <div class="action-title">Scan &amp; Play</div>
+        <div class="action-desc">Scan the host's QR code or enter a room code to start playing</div>
+      </div>
+    </div>
+
+    <div class="divider">or enter room code manually</div>
+
+    <div class="join-row">
+      <input
+        class="input"
+        id="room-code-input"
+        type="text"
+        placeholder="ROOM CODE"
+        maxlength="8"
+        autocomplete="off"
+        oninput="this.value = this.value.toUpperCase()"
+        onkeydown="if(event.key==='Enter') goToRoom()"
+      />
+      <button class="btn btn-success" onclick="goToRoom()">Join →</button>
+    </div>
+
+    <div class="glass how-it-works">
+      <h3>How it works</h3>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <span>Host opens <b>host.html</b> on a TV or big screen — a QR code appears</span>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <span>Players scan the QR code on their phones and enter their name to join</span>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <span>Once 2+ players have joined, the host clicks <b>Start Game</b></span>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <span>Texas Hold'em begins — everyone starts with <b>1,000 credits</b>. Bet, raise, bluff!</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function focusJoin() {
+      document.getElementById('room-code-input').focus();
+    }
+
+    function goToRoom() {
+      const code = document.getElementById('room-code-input').value.trim().toUpperCase();
+      if (!code) { document.getElementById('room-code-input').focus(); return; }
+      window.location.href = `/lobby.html?room=${encodeURIComponent(code)}`;
+    }
+  </script>
+</body>
+</html>

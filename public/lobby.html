@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Royal Table — Join Room</title>
+    <meta name="description" content="Join a multiplayer card game room" />
+    <link rel="stylesheet" href="/css/style.css" />
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .lobby-container {
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* ——— Header ——— */
+        .lobby-header {
+            text-align: center;
+        }
+
+        .lobby-logo {
+            font-size: 3.5rem;
+            margin-bottom: 12px;
+            display: block;
+            filter: drop-shadow(0 0 20px var(--gold));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+
+        .lobby-title {
+            font-size: 2.2rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--gold), #fff 60%, var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 6px;
+        }
+
+        .lobby-subtitle {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* ——— Join Form ——— */
+        .join-card {
+            padding: 32px;
+        }
+
+        .room-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 10px 20px;
+            background: var(--gold-glow);
+            border: 1px solid rgba(244, 197, 66, 0.3);
+            border-radius: var(--radius-md);
+            margin-bottom: 24px;
+        }
+
+        .room-badge-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .room-badge-code {
+            color: var(--gold);
+            font-size: 1.3rem;
+            font-weight: 800;
+            letter-spacing: 0.15em;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            letter-spacing: 0.05em;
+        }
+
+        /* ——— Waiting Room ——— */
+        .waiting-card {
+            padding: 32px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .waiting-icon {
+            font-size: 3rem;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .waiting-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .waiting-subtitle {
+            color: var(--text-secondary);
+        }
+
+        .players-joined {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .players-joined-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            text-align: left;
+            padding: 0 4px;
+        }
+
+        .joined-player {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            background: var(--bg-glass);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: var(--radius-md);
+            animation: slideIn 0.3s ease forwards;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .joined-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.85rem;
+            color: #0a0e1a;
+            flex-shrink: 0;
+        }
+
+        .joined-name {
+            font-weight: 600;
+            flex: 1;
+        }
+
+        .joined-you {
+            font-size: 0.75rem;
+            color: var(--gold);
+            font-weight: 600;
+        }
+
+        .waiting-dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .waiting-dots span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--gold);
+            animation: dotBounce 1.4s ease-in-out infinite;
+        }
+
+        .waiting-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .waiting-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes dotBounce {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(0.6);
+                opacity: 0.4;
+            }
+
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* ——— Error state ——— */
+        .error-card {
+            padding: 32px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="toast-container" id="toast-container"></div>
+
+    <div class="lobby-container">
+        <div class="lobby-header">
+            <span class="lobby-logo">🃏</span>
+            <h1 class="lobby-title">Royal Table</h1>
+            <p class="lobby-subtitle">Premium Multiplayer Poker</p>
+        </div>
+
+        <!-- Join Form (shown initially) -->
+        <div class="glass join-card" id="join-section">
+            <div class="room-badge">
+                <span class="room-badge-label">Room</span>
+                <span class="room-badge-code" id="room-code-display">—</span>
+            </div>
+
+            <div id="room-error" class="hidden"
+                style="color:var(--red-accent);text-align:center;margin-bottom:16px;font-size:0.9rem;"></div>
+
+            <div class="form-group">
+                <label class="form-label" for="player-name">Your Display Name</label>
+                <input class="input" type="text" id="player-name" placeholder="e.g. Ace McQueen" maxlength="20"
+                    autocomplete="off" />
+            </div>
+
+            <button class="btn btn-primary w-full btn-lg" id="join-btn" onclick="joinRoom()">
+                Join Game 🎴
+            </button>
+        </div>
+
+        <!-- Waiting Room (shown after join) -->
+        <div class="glass waiting-card hidden" id="waiting-section">
+            <div class="waiting-icon">⏳</div>
+            <div>
+                <div class="waiting-title">Waiting for host to start</div>
+                <p class="waiting-subtitle">Sit tight while others join...</p>
+            </div>
+
+            <div class="waiting-dots">
+                <span></span><span></span><span></span>
+            </div>
+
+            <div class="players-joined" id="players-joined-list">
+                <div class="players-joined-title">Players in room</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const params = new URLSearchParams(location.search);
+        const roomCode = (params.get('room') || '').toUpperCase().trim();
+        let mySocketId = null;
+        let myName = '';
+        let socket;
+
+        // Show room code
+        document.getElementById('room-code-display').textContent = roomCode || '???';
+
+        // Validate room code on load
+        if (!roomCode) {
+            document.getElementById('room-error').textContent = 'No room code in URL. Please scan the QR code again.';
+            document.getElementById('room-error').classList.remove('hidden');
+            document.getElementById('join-btn').disabled = true;
+        }
+
+        // Allow Enter key to join
+        document.getElementById('player-name').addEventListener('keydown', e => {
+            if (e.key === 'Enter') joinRoom();
+        });
+
+        function init() {
+            socket = io();
+
+            socket.on('connect', () => {
+                mySocketId = socket.id;
+            });
+
+            socket.on('room:joined', ({ player, room }) => {
+                myName = player.name;
+                document.getElementById('join-section').classList.add('hidden');
+                document.getElementById('waiting-section').classList.remove('hidden');
+                renderPlayers(room.players);
+            });
+
+            socket.on('room:updated', ({ players }) => {
+                renderPlayers(players);
+            });
+
+            socket.on('game:started', ({ hand, round, credits }) => {
+                // Redirect to game page, pass data as sessionStorage
+                sessionStorage.setItem('gameData', JSON.stringify({
+                    hand,
+                    round,
+                    credits,
+                    name: myName,
+                    roomCode,
+                }));
+                window.location.href = `/game.html?room=${roomCode}`;
+            });
+
+            socket.on('error', ({ message }) => {
+                showToast(message, 'error');
+                document.getElementById('join-btn').disabled = false;
+                document.getElementById('join-btn').textContent = 'Join Game 🎴';
+            });
+
+            socket.on('room:host_left', () => {
+                showToast('Host has left the room', 'error');
+            });
+        }
+
+        function joinRoom() {
+            const nameInput = document.getElementById('player-name');
+            const name = nameInput.value.trim();
+            if (!name) {
+                nameInput.focus();
+                showToast('Please enter your name', 'error');
+                return;
+            }
+            if (!roomCode) {
+                showToast('Invalid room code', 'error');
+                return;
+            }
+
+            document.getElementById('join-btn').disabled = true;
+            document.getElementById('join-btn').textContent = '⏳ Joining...';
+
+            socket.emit('room:join', { roomCode, playerName: name });
+        }
+
+        function renderPlayers(players) {
+            const list = document.getElementById('players-joined-list');
+            list.innerHTML = '<div class="players-joined-title">Players in room</div>';
+
+            players.forEach(p => {
+                const isMe = p.socketId === mySocketId;
+                const el = document.createElement('div');
+                el.className = 'joined-player';
+                el.innerHTML = `
+          <div class="joined-avatar">${p.name.charAt(0).toUpperCase()}</div>
+          <span class="joined-name">${escHtml(p.name)}</span>
+          ${isMe ? '<span class="joined-you">You</span>' : '<div class="pulse-dot"></div>'}
+        `;
+                list.appendChild(el);
+            });
+        }
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            t.className = `toast toast-${type}`;
+            t.textContent = msg;
+            c.appendChild(t);
+            setTimeout(() => t.remove(), 3200);
+        }
+
+        function escHtml(str) {
+            return str.replace(/[&<>"']/g, c =>
+                ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        init();
+    </script>
+</body>
+
+</html>
