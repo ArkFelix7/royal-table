@@ -56,6 +56,17 @@ function joinRoom(code, socketId, playerName) {
         return { error: 'Game already in progress' };
     }
 
+    // Deduplicate: if the same name re-joins during WAITING (e.g. browser refresh),
+    // reuse the existing player entry under the new socket ID.
+    const existingWaiting = [...room.players.values()].find(p => p.name === playerName);
+    if (existingWaiting) {
+        room.players.delete(existingWaiting.socketId);
+        existingWaiting.socketId = socketId;
+        existingWaiting.connected = true;
+        room.players.set(socketId, existingWaiting);
+        return { room, player: existingWaiting };
+    }
+
     if (room.players.size >= parseInt(process.env.MAX_PLAYERS || '8')) {
         return { error: 'Room is full' };
     }

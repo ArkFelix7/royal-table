@@ -335,7 +335,14 @@
 
       socket.on('connect', () => {
         setStatus('Connected', true);
-        createRoom();
+        if (roomCode) {
+          // Reconnect after a hiccup — re-join the same Socket.io room so
+          // room:updated broadcasts still reach this host socket.
+          socket.emit('host:register', { roomCode });
+        } else {
+          // Very first connection — create a fresh room.
+          createRoom();
+        }
       });
 
       socket.on('disconnect', () => setStatus('Disconnected', false));
@@ -525,9 +532,12 @@
 
       count.textContent = pList.length;
 
+      // Remove all player-item elements (but preserve empty-players element)
+      [...list.children].forEach(el => {
+        if (el.id !== 'empty-players') el.remove();
+      });
+
       if (pList.length === 0) {
-        list.innerHTML = '';
-        list.appendChild(empty);
         empty.classList.remove('hidden');
         startBtn.disabled = true;
         hint.textContent = 'Need at least 2 players to start';
@@ -535,7 +545,6 @@
       }
 
       empty.classList.add('hidden');
-      list.innerHTML = '';
 
       pList.forEach(p => {
         const el = document.createElement('div');
